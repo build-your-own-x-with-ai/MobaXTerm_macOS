@@ -14,6 +14,14 @@ enum SSHCommand {
             args.append("-i")
             args.append(identity)
         }
+        if settings.forwardX11 {
+            args.append("-Y")
+        }
+        for forward in settings.forwards {
+            guard let spec = forward.argument else { continue }
+            args.append(forward.kind.flag)
+            args.append(spec)
+        }
         args.append(contentsOf: splitArguments(settings.extraArguments))
 
         let user = settings.username.trimmingCharacters(in: .whitespacesAndNewlines)

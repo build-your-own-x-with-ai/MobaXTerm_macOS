@@ -14,6 +14,17 @@ struct TerminalTabBar: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
             }
+            if model.selectedSSHSettings != nil {
+                Button {
+                    model.showsFileBrowser.toggle()
+                } label: {
+                    Image(systemName: model.showsFileBrowser ? "folder.fill" : "folder")
+                }
+                .buttonStyle(.borderless)
+                .help("SFTP 文件")
+                .accessibilityIdentifier("sftp.toggle")
+                .padding(.trailing, 4)
+            }
             Button {
                 model.beginNewSession()
             } label: {

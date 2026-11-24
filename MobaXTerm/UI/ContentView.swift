@@ -8,30 +8,12 @@ struct ContentView: View {
             SidebarView()
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 380)
         } detail: {
-            VStack(spacing: 0) {
-                TerminalTabBar()
-                ZStack(alignment: .bottom) {
-                    TerminalHostView(
-                        controllers: model.visibleControllers,
-                        selectedID: model.selectedTabID
-                    ) { urls in
-                        model.sendDroppedFiles(urls)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if model.tabs.isEmpty {
-                        welcome
-                    }
-                    if let progress = model.selectedTab?.transfer {
-                        TransferBar(progress: progress)
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 12)
-                    }
-                    if let tab = model.selectedTab, tab.ended {
-                        endedBanner(tab)
-                    }
+            HStack(spacing: 0) {
+                if model.showsFileBrowser, let settings = model.selectedSSHSettings {
+                    SFTPBrowser(settings: settings)
+                    Divider()
                 }
-                Divider()
-                StatusBar()
+                terminalColumn
             }
         }
         .navigationTitle("MobaXTerm")
@@ -45,6 +27,34 @@ struct ContentView: View {
             Text(model.alertMessage ?? "")
         }
         .onAppear { model.start() }
+    }
+
+    private var terminalColumn: some View {
+        VStack(spacing: 0) {
+            TerminalTabBar()
+            ZStack(alignment: .bottom) {
+                TerminalHostView(
+                    controllers: model.visibleControllers,
+                    selectedID: model.selectedTabID
+                ) { urls in
+                    model.sendDroppedFiles(urls)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if model.tabs.isEmpty {
+                    welcome
+                }
+                if let progress = model.selectedTab?.transfer {
+                    TransferBar(progress: progress)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
+                }
+                if let tab = model.selectedTab, tab.ended {
+                    endedBanner(tab)
+                }
+            }
+            Divider()
+            StatusBar()
+        }
     }
 
     private var alertPresented: Binding<Bool> {

@@ -44,7 +44,7 @@ struct SessionEditor: View {
             }
             .padding(12)
         }
-        .frame(minWidth: 480, minHeight: 460)
+        .frame(minWidth: 520, idealWidth: 560, minHeight: 520, idealHeight: 680)
         .onAppear {
             model.ensureEditorSettings()
             let baud = model.editorDraft.serial?.baudRate ?? 115200
@@ -64,6 +64,32 @@ struct SessionEditor: View {
             }
             TextField("附加参数", text: sshBinding(\.extraArguments))
             TextField("远程命令", text: sshBinding(\.remoteCommand))
+            Toggle("X11 转发", isOn: sshBool(\.forwardX11))
+            Text("X11 需要本机已安装 XQuartz。端口转发在 SSH 会话保持连接时生效。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            ForEach(forwards) { $forward in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Picker("方向", selection: $forward.kind) {
+                            ForEach(PortForward.Kind.allCases) { kind in
+                                Text(kind.title).tag(kind)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 90)
+                        Spacer()
+                        Button("删除") { removeForward(forward.id) }
+                    }
+                    TextField("监听地址", text: $forward.listenHost)
+                    TextField("监听端口", value: $forward.listenPort, format: .number)
+                    if forward.kind != .dynamic {
+                        TextField("目标主机", text: $forward.targetHost)
+                        TextField("目标端口", value: $forward.targetPort, format: .number)
+                    }
+                }
+            }
+            Button("添加端口转发") { addForward() }
             Text("使用系统 OpenSSH，会读取 ~/.ssh/config 和 SSH agent。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -144,6 +170,28 @@ struct SessionEditor: View {
         Binding(
             get: { model.editorDraft.ssh?.port ?? 22 },
             set: { model.editorDraft.ssh?.port = $0 }
+        )
+    }
+
+    private var forwards: Binding<[PortForward]> {
+        Binding(
+            get: { model.editorDraft.ssh?.forwards ?? [] },
+            set: { model.editorDraft.ssh?.forwards = $0 }
+        )
+    }
+
+    private func addForward() {
+        model.editorDraft.ssh?.forwards.append(PortForward())
+    }
+
+    private func removeForward(_ id: UUID) {
+        model.editorDraft.ssh?.forwards.removeAll { $0.id == id }
+    }
+
+    private func sshBool(_ keyPath: WritableKeyPath<SSHSettings, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { model.editorDraft.ssh?[keyPath: keyPath] ?? false },
+            set: { model.editorDraft.ssh?[keyPath: keyPath] = $0 }
         )
     }
 

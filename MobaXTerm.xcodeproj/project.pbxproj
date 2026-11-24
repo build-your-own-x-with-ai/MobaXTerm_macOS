@@ -14,6 +14,7 @@
 		52386088E0515CFD168E5159 /* SSHCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39A7B83BBB6C4B35381D5D40 /* SSHCommand.swift */; };
 		52AF40F42B4826EFDD688C75 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5275B7329599D803486B9B26 /* ContentView.swift */; };
 		5ED535E2CEA995A831B6ACE6 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = 21EA3CAB74FE2613A192B60E /* SwiftTerm */; };
+		621F84AD131D3A35582BA541 /* SFTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C808E1BBF819DCD87400A654 /* SFTPClient.swift */; };
 		681E206507C926CAEE6E0F0D /* SSHCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D9A7FBD42FCF333E5F5F39 /* SSHCommandTests.swift */; };
 		6CCA6B598162B193E4D96D21 /* SessionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DA8897C08E360F308C12247 /* SessionStoreTests.swift */; };
 		6D2667D56952FA6A2D00FCCC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4E9D16DEE0A26C1ADEDB7ECF /* Assets.xcassets */; };
@@ -24,6 +25,7 @@
 		92CD375B4D7AC59F2266C46E /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CA16996BD0CCE45AA1C97D /* AppModel.swift */; };
 		9549D22B4A0DFD332A7F0D6B /* TerminalTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91AE9F427A37E80B4E2D0197 /* TerminalTabBar.swift */; };
 		9D65D3EFAB8B5A1C6922A9CD /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B80FD4CF27078B0C43C2963F /* SessionStore.swift */; };
+		A65E4C340559097FD9D3DEEE /* SFTPBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BA15234C76532720E81B493 /* SFTPBrowser.swift */; };
 		C1E24F0296328D90CE42C333 /* SerialConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64D1C109EFFA6D5C5EE11D1 /* SerialConfig.swift */; };
 		C849326777183C628EF4DD71 /* MobaXTermApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CEE117578E588339100B47 /* MobaXTermApp.swift */; };
 		C9FBA61CAE11718D1685C314 /* ZmodemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E6B1AB844F88C9BB9739179 /* ZmodemTests.swift */; };
@@ -63,10 +65,12 @@
 		64D0D43E2BC61D2AA3E9F341 /* MobaXTerm.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MobaXTerm.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6598A4920FB37D9B59FBE082 /* Zmodem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Zmodem.swift; sourceTree = "<group>"; };
 		6916CE4DE56DD45366A18444 /* MobaXTermUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobaXTermUITests.swift; sourceTree = "<group>"; };
+		7BA15234C76532720E81B493 /* SFTPBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPBrowser.swift; sourceTree = "<group>"; };
 		7DA8897C08E360F308C12247 /* SessionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStoreTests.swift; sourceTree = "<group>"; };
 		91AE9F427A37E80B4E2D0197 /* TerminalTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalTabBar.swift; sourceTree = "<group>"; };
 		B80FD4CF27078B0C43C2963F /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
 		BB1D0BDA80596563EB97B4D3 /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
+		C808E1BBF819DCD87400A654 /* SFTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPClient.swift; sourceTree = "<group>"; };
 		D6A81AFF316949988A8D8C08 /* MobaXTermUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MobaXTermUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF982BB3F47D55906064C7F0 /* SerialPortEnumerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SerialPortEnumerator.swift; sourceTree = "<group>"; };
 		E008AE7583F7843F39704453 /* SessionEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionEditor.swift; sourceTree = "<group>"; };
@@ -92,6 +96,7 @@
 			children = (
 				5275B7329599D803486B9B26 /* ContentView.swift */,
 				E008AE7583F7843F39704453 /* SessionEditor.swift */,
+				7BA15234C76532720E81B493 /* SFTPBrowser.swift */,
 				167F6C31BDC0FD205A51E082 /* SidebarView.swift */,
 				91AE9F427A37E80B4E2D0197 /* TerminalTabBar.swift */,
 			);
@@ -117,6 +122,7 @@
 				E7CEE117578E588339100B47 /* MobaXTermApp.swift */,
 				2420E8D6434B64309CB55175 /* Models */,
 				979C55574AE3F861E116FD31 /* Serial */,
+				D888BC6F24C21CC8171B8229 /* SSH */,
 				FE6B0F8CA227824DBF0E2E81 /* Terminal */,
 				08AD0F47A413DFFE138FDF66 /* UI */,
 			);
@@ -161,6 +167,14 @@
 				6598A4920FB37D9B59FBE082 /* Zmodem.swift */,
 			);
 			path = Serial;
+			sourceTree = "<group>";
+		};
+		D888BC6F24C21CC8171B8229 /* SSH */ = {
+			isa = PBXGroup;
+			children = (
+				C808E1BBF819DCD87400A654 /* SFTPClient.swift */,
+			);
+			path = SSH;
 			sourceTree = "<group>";
 		};
 		F105E9BE3F96F2E4E067C462 /* MobaXTermUITests */ = {
@@ -326,6 +340,8 @@
 				92CD375B4D7AC59F2266C46E /* AppModel.swift in Sources */,
 				52AF40F42B4826EFDD688C75 /* ContentView.swift in Sources */,
 				C849326777183C628EF4DD71 /* MobaXTermApp.swift in Sources */,
+				A65E4C340559097FD9D3DEEE /* SFTPBrowser.swift in Sources */,
+				621F84AD131D3A35582BA541 /* SFTPClient.swift in Sources */,
 				52386088E0515CFD168E5159 /* SSHCommand.swift in Sources */,
 				C1E24F0296328D90CE42C333 /* SerialConfig.swift in Sources */,
 				D1C2C3D6AF67FB4207DE7D9B /* SerialPort.swift in Sources */,

@@ -31,6 +31,10 @@ final class AppModel: ObservableObject {
     @Published var editorDraft = Session.makeSSH()
     @Published var editorError: String?
     @Published var alertMessage: String?
+    @Published var showsFileBrowser = false
+
+    weak var fileBrowser: SFTPBrowserModel?
+    private var pendingUploads: [URL] = []
 
     private let store: SessionStore
     private let portMonitor = SerialPortMonitor()
@@ -47,6 +51,11 @@ final class AppModel: ObservableObject {
 
     var visibleControllers: [TerminalController] {
         tabs.compactMap { controllers[$0.id] }
+    }
+
+    var selectedSSHSettings: SSHSettings? {
+        guard let tab = selectedTab, tab.kind == .ssh, !tab.ended, let id = tab.sessionID else { return nil }
+        return sessions.first { $0.id == id }?.ssh
     }
 
     func start() {
@@ -169,14 +178,30 @@ final class AppModel: ObservableObject {
     }
 
     func sendDroppedFiles(_ urls: [URL]) {
-        guard let id = selectedTabID,
-              let tab = tabs.first(where: { $0.id == id }),
-              tab.kind == .serial,
-              !tab.ended else {
+        guard !urls.isEmpty else { return }
+        if let id = selectedTabID,
+           let tab = tabs.first(where: { $0.id == id }),
+           tab.kind == .serial,
+           !tab.ended {
+            controllers[id]?.sendFiles(urls)
+            return
+        }
+        guard selectedSSHSettings != nil else {
             alertMessage = "把文件拖到已连接的串口窗口"
             return
         }
-        controllers[id]?.sendFiles(urls)
+        if showsFileBrowser, let fileBrowser {
+            Task { await fileBrowser.upload(urls) }
+            return
+        }
+        showsFileBrowser = true
+        pendingUploads.append(contentsOf: urls)
+    }
+
+    func takePendingUploads() -> [URL] {
+        let urls = pendingUploads
+        pendingUploads = []
+        return urls
     }
 
     func beginNewSession(kind: SessionKind = .ssh) {
