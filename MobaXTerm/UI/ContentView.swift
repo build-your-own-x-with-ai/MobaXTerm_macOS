@@ -26,6 +26,20 @@ struct ContentView: View {
         } message: {
             Text(model.alertMessage ?? "")
         }
+        .alert("保存宏", isPresented: $model.isNamingMacro) {
+            TextField("名称", text: $model.macroName)
+            Button("保存") { model.saveMacro() }
+            Button("取消", role: .cancel) { model.discardMacroRecording() }
+        } message: {
+            Text("给刚录下的按键起个名字。")
+        }
+        .alert("运行命令", isPresented: $model.isPresentingCommand) {
+            TextField("命令", text: $model.commandDraft)
+            Button("运行") { model.runDraftCommand() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("发送到当前终端，并在末尾加上回车。")
+        }
         .onAppear { model.start() }
     }
 
@@ -173,6 +187,12 @@ struct StatusBar: View {
                 .lineLimit(1)
                 .accessibilityIdentifier("session.status")
                 .accessibilityLabel(model.selectedTab?.statusText ?? "未连接")
+            if model.isRecordingMacro {
+                Text("正在录制")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("macro.recording")
+            }
             Spacer()
             if let tab = model.selectedTab, tab.kind == .serial, !tab.ended {
                 Toggle("DTR", isOn: Binding(

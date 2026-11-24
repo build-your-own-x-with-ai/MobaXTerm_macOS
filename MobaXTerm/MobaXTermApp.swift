@@ -69,6 +69,23 @@ struct MobaXTermApp: App {
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(model.selectedTabID == nil)
             }
+            CommandMenu("宏") {
+                Button(model.isRecordingMacro ? "停止录制" : "录制宏") {
+                    model.toggleMacroRecording()
+                }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+                Button("运行命令…") { model.isPresentingCommand = true }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+                Divider()
+                if model.macros.isEmpty {
+                    Button("还没有宏") {}
+                        .disabled(true)
+                } else {
+                    ForEach(model.macros) { macro in
+                        Button(macro.name) { model.runMacro(macro) }
+                    }
+                }
+            }
         }
     }
 }

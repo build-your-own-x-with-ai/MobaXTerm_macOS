@@ -124,6 +124,17 @@ final class TerminalController: NSObject {
         publishModem()
     }
 
+    func send(_ bytes: [UInt8]) {
+        guard !bytes.isEmpty, !reportedEnd else { return }
+        if let processView {
+            processView.send(bytes)
+            return
+        }
+        if let serialTerminal {
+            sendSerial(bytes[...], source: serialTerminal)
+        }
+    }
+
     func sendFiles(_ urls: [URL]) {
         guard kind == .serial else {
             onNotice?("把文件拖到已连接的串口窗口")

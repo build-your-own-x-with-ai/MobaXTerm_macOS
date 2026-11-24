@@ -26,6 +26,40 @@ struct TerminalTabBar: View {
                 .padding(.trailing, 4)
             }
             Button {
+                model.toggleMacroRecording()
+            } label: {
+                Image(systemName: model.isRecordingMacro ? "stop.circle.fill" : "record.circle")
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(model.isRecordingMacro ? Color.red : Color.primary)
+            .help(model.isRecordingMacro ? "停止录制" : "录制宏")
+            .accessibilityIdentifier("macro.record")
+            Menu {
+                Button("运行命令…") { model.isPresentingCommand = true }
+                if model.macros.isEmpty {
+                    Button("还没有宏") {}
+                        .disabled(true)
+                } else {
+                    Divider()
+                    ForEach(model.macros) { macro in
+                        Button(macro.name) { model.runMacro(macro) }
+                    }
+                    Divider()
+                    Menu("删除") {
+                        ForEach(model.macros) { macro in
+                            Button(macro.name) { model.deleteMacro(macro.id) }
+                        }
+                    }
+                }
+            } label: {
+                Image(systemName: "command")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("运行宏或命令")
+            .accessibilityIdentifier("macro.menu")
+            .padding(.trailing, 4)
+            Button {
                 model.beginNewSession()
             } label: {
                 Image(systemName: "plus")

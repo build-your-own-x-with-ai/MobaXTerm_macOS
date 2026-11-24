@@ -32,17 +32,28 @@ final class AppModel: ObservableObject {
     @Published var editorError: String?
     @Published var alertMessage: String?
     @Published var showsFileBrowser = false
+    @Published var macros: [Macro] = []
+    @Published var isRecordingMacro = false
+    @Published var isNamingMacro = false
+    @Published var macroName = ""
+    @Published var isPresentingCommand = false
+    @Published var commandDraft = ""
 
     weak var fileBrowser: SFTPBrowserModel?
     private var pendingUploads: [URL] = []
+    private var recordingBytes: [UInt8] = []
+    private weak var recordingView: NSView?
+    private var keyMonitor: Any?
 
     private let store: SessionStore
+    private let macroStore: MacroStore
     private let portMonitor = SerialPortMonitor()
     private var controllers: [UUID: TerminalController] = [:]
     private var didStart = false
 
-    init(store: SessionStore = SessionStore(fileURL: SessionStore.defaultURL)) {
+    init(store: SessionStore = SessionStore(fileURL: SessionStore.defaultURL), macroStore: MacroStore = MacroStore(fileURL: MacroStore.defaultURL)) {
         self.store = store
+        self.macroStore = macroStore
     }
 
     var selectedTab: TerminalTab? {
@@ -62,6 +73,7 @@ final class AppModel: ObservableObject {
         guard !didStart else { return }
         didStart = true
         sessions = (try? store.load()) ?? []
+        macros = (try? macroStore.load()) ?? []
         portMonitor.onChange = { [weak self] in
             Task { @MainActor in
                 self?.refreshPorts()
@@ -202,6 +214,127 @@ final class AppModel: ObservableObject {
         let urls = pendingUploads
         pendingUploads = []
         return urls
+    }
+
+    func toggleMacroRecording() {
+        if isRecordingMacro {
+            stopMacroRecording()
+            return
+        }
+        guard let controller = selectedController, selectedTab?.ended != true else {
+            alertMessage = "先打开一个终端"
+            return
+        }
+        recordingBytes = []
+        recordingView = controller.view
+        isRecordingMacro = true
+        installKeyMonitor()
+        let view = controller.view
+        DispatchQueue.main.async {
+            view.window?.makeFirstResponder(view)
+        }
+    }
+
+    func saveMacro() {
+        let trimmed = macroName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmed.isEmpty ? "宏 \(macros.count + 1)" : trimmed
+        guard let payload = String(bytes: recordingBytes, encoding: .utf8), !payload.isEmpty else {
+            recordingBytes = []
+            alertMessage = "没有录到按键"
+            return
+        }
+        macros.append(Macro(id: UUID(), name: name, payload: payload))
+        recordingBytes = []
+        persistMacros()
+    }
+
+    func discardMacroRecording() {
+        recordingBytes = []
+    }
+
+    func deleteMacro(_ id: UUID) {
+        macros.removeAll { $0.id == id }
+        persistMacros()
+    }
+
+    func runMacro(_ macro: Macro) {
+        sendToSelected(Array(macro.payload.utf8), emptyMessage: "这个宏是空的")
+    }
+
+    func runDraftCommand() {
+        let command = commandDraft
+        commandDraft = ""
+        let payload = MacroEncoder.commandPayload(command)
+        guard payload != "\r" else { return }
+        sendToSelected(Array(payload.utf8), emptyMessage: "先填写命令")
+    }
+
+    private var selectedController: TerminalController? {
+        guard let id = selectedTabID else { return nil }
+        return controllers[id]
+    }
+
+    private func stopMacroRecording() {
+        removeKeyMonitor()
+        isRecordingMacro = false
+        recordingView = nil
+        guard !recordingBytes.isEmpty else {
+            alertMessage = "没有录到按键"
+            return
+        }
+        macroName = "宏 \(macros.count + 1)"
+        isNamingMacro = true
+    }
+
+    private func installKeyMonitor() {
+        guard keyMonitor == nil else { return }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            self?.capture(event)
+            return event
+        }
+    }
+
+    private func removeKeyMonitor() {
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+        }
+        keyMonitor = nil
+    }
+
+    private func capture(_ event: NSEvent) {
+        guard isRecordingMacro, let recordingView else { return }
+        guard let responder = event.window?.firstResponder as? NSView else { return }
+        guard responder === recordingView || responder.isDescendant(of: recordingView) else { return }
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let keystroke = MacroKeystroke(
+            keyCode: event.keyCode,
+            characters: event.characters,
+            unmodified: event.charactersIgnoringModifiers,
+            command: flags.contains(.command),
+            control: flags.contains(.control)
+        )
+        guard let bytes = MacroEncoder.bytes(for: keystroke) else { return }
+        recordingBytes.append(contentsOf: bytes)
+    }
+
+    private func sendToSelected(_ bytes: [UInt8], emptyMessage: String) {
+        guard !bytes.isEmpty else {
+            alertMessage = emptyMessage
+            return
+        }
+        guard let controller = selectedController, selectedTab?.ended != true else {
+            alertMessage = "先打开一个终端"
+            return
+        }
+        controller.send(bytes)
+    }
+
+    private func persistMacros() {
+        do {
+            try macroStore.save(macros)
+        } catch {
+            alertMessage = "无法保存宏：\(error.localizedDescription)"
+        }
     }
 
     func beginNewSession(kind: SessionKind = .ssh) {
