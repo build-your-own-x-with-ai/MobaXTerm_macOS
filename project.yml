@@ -39,6 +39,13 @@ targets:
         ENABLE_APP_SANDBOX: NO
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
+    postBuildScripts:
+      - name: Fill Dock icon sizes
+        basedOnDependencyAnalysis: false
+        script: |
+          python3 "${SRCROOT}/scripts/fill_app_icon.py" \
+            "${SRCROOT}/MobaXTerm/Assets.xcassets/AppIcon.appiconset" \
+            "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AppIcon.icns"
   MobaXTermTests:
     type: bundle.unit-test
     platform: macOS

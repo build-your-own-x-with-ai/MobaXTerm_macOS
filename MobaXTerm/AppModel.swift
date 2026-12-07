@@ -135,6 +135,10 @@ final class AppModel: ObservableObject {
         open(Session.makeLocal())
     }
 
+    func openLogDirectory() {
+        SessionLogDirectory.open()
+    }
+
     func openPort(_ device: SerialDevice) {
         open(Session.makeSerial(path: device.path, name: device.name))
     }

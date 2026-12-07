@@ -30,6 +30,11 @@ final class TerminalController: NSObject {
     private var reportedEnd = false
     private var generation = 0
     private var serialGate = true
+    private let logName: String
+    private var sessionLog: SessionLog?
+    private var logError: String?
+    private var logGeneration = 0
+    private var logScheduled = false
     private let processBridge = ProcessBridge()
     private let serialBridge = SerialBridge()
 
@@ -41,6 +46,7 @@ final class TerminalController: NSObject {
     init(id: UUID, session: Session) {
         self.id = id
         self.kind = session.kind
+        self.logName = session.name
         self.view = NSView()
         switch session.kind {
         case .ssh:
@@ -64,12 +70,17 @@ final class TerminalController: NSObject {
         processBridge.owner = self
         serialBridge.owner = self
         buildView()
+        beginLog()
     }
 
     func ensureStarted() {
         guard !started, serialGate else { return }
         guard view.bounds.width > 2, view.bounds.height > 2 else { return }
         started = true
+        if let logError {
+            self.logError = nil
+            onNotice?(logError)
+        }
         generation += 1
         let token = generation
         switch launch {
@@ -86,6 +97,7 @@ final class TerminalController: NSObject {
     }
 
     func reconnect() {
+        finishLog()
         cancelTransfer()
         acceptEnd = false
         generation += 1
@@ -98,6 +110,7 @@ final class TerminalController: NSObject {
         started = false
         acceptEnd = true
         buildView()
+        beginLog()
         onViewReplaced?()
         guard let oldPort else { return }
         serialGate = false
@@ -111,6 +124,7 @@ final class TerminalController: NSObject {
         acceptEnd = false
         generation += 1
         cancelTransfer()
+        finishLog()
         stopResources()
     }
 
@@ -177,12 +191,12 @@ final class TerminalController: NSObject {
         let names = files.map(\.name).joined(separator: "、")
         if rzIsWaiting {
             lastZrinitAt = nil
-            serialTerminal?.feed(text: "\r\n[发送 \(names)]\r\n")
+            show("\r\n[发送 \(names)]\r\n")
         } else {
             launchedRemote = true
             let command = translateOutgoing(Array("rz\r".utf8), newline: serialSettings?.newline ?? .raw)
             serialPort?.write(command)
-            serialTerminal?.feed(text: "\r\n[启动 rz，发送 \(names)]\r\n")
+            show("\r\n[启动 rz，发送 \(names)]\r\n")
         }
         applyTransfer(sender.start())
     }
@@ -193,6 +207,11 @@ final class TerminalController: NSObject {
             let terminal = LocalProcessTerminalView(frame: .zero)
             applyTheme(terminal)
             terminal.processDelegate = processBridge
+            terminal.setProcessOutputHandler { [weak self] in
+                Task { @MainActor in
+                    self?.scheduleLogCapture()
+                }
+            }
             processView = terminal
             serialTerminal = nil
             serialPort = nil
@@ -262,6 +281,7 @@ final class TerminalController: NSObject {
         reportedEnd = true
         let terminal = serialTerminal ?? processView
         terminal?.feed(text: "\r\n\r\n[\(message)]\r\n")
+        captureLog(flush: true)
         onEnded?(message)
     }
 
@@ -300,11 +320,11 @@ final class TerminalController: NSObject {
     private func ingestSerial(_ bytes: [UInt8]) {
         guard let transfer else {
             rememberZrinit(bytes)
-            serialTerminal?.feed(byteArray: bytes[...])
+            show(bytes[...])
             return
         }
         if transfer.showsRemoteText {
-            serialTerminal?.feed(byteArray: bytes[...])
+            show(bytes[...])
         }
         applyTransfer(transfer.receive(bytes))
     }
@@ -364,7 +384,7 @@ final class TerminalController: NSObject {
         transfer = nil
         launchedRemote = false
         onTransferProgress?(nil)
-        serialTerminal?.feed(text: "\r\n[\(message)]\r\n")
+        show("\r\n[\(message)]\r\n")
         if !success {
             serialPort?.write(Array(repeating: ZmodemKind.zdle, count: 8))
         }
@@ -385,9 +405,60 @@ final class TerminalController: NSObject {
         serialPort?.write(translated)
         guard settings.localEcho, !translated.isEmpty else { return }
         let echo = translated
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
             source.feed(byteArray: echo[...])
+            self?.scheduleLogCapture()
         }
+    }
+
+    private func show(_ text: String) {
+        (serialTerminal ?? processView)?.feed(text: text)
+        scheduleLogCapture()
+    }
+
+    private func show(_ bytes: ArraySlice<UInt8>) {
+        (serialTerminal ?? processView)?.feed(byteArray: bytes)
+        scheduleLogCapture()
+    }
+
+    private func beginLog() {
+        logGeneration += 1
+        do {
+            sessionLog = try SessionLog(directory: SessionLogDirectory.url, sessionName: logName)
+        } catch {
+            sessionLog = nil
+            logError = "无法保存日志：\(error.localizedDescription)"
+        }
+    }
+
+    private func finishLog() {
+        logGeneration += 1
+        logScheduled = false
+        captureLog(flush: true)
+        sessionLog?.close()
+        sessionLog = nil
+    }
+
+    private func scheduleLogCapture() {
+        guard sessionLog != nil, !logScheduled else { return }
+        logScheduled = true
+        let generation = logGeneration
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.logScheduled = false
+            guard generation == self.logGeneration, self.sessionLog != nil else { return }
+            self.captureLog(flush: false)
+        }
+    }
+
+    private func captureLog(flush: Bool) {
+        guard let sessionLog else { return }
+        guard let terminal = serialTerminal ?? processView else { return }
+        guard let snapshot = terminal.terminalContentSnapshot(region: .all, buffer: .normal) else { return }
+        let rows = snapshot.rows.map {
+            SessionLogRow(absoluteRow: $0.absoluteRow, isWrapped: $0.isWrapped, text: $0.text)
+        }
+        sessionLog.record(rows: rows, cursorRow: snapshot.cursorRow, flush: flush)
     }
 }
 

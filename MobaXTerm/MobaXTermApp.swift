@@ -68,6 +68,7 @@ struct MobaXTermApp: App {
                 Button("重新连接") { model.reconnectSelected() }
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(model.selectedTabID == nil)
+                Button("打开日志目录") { model.openLogDirectory() }
             }
             CommandMenu("宏") {
                 Button(model.isRecordingMacro ? "停止录制" : "录制宏") {

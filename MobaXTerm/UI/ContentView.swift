@@ -194,6 +194,15 @@ struct StatusBar: View {
                     .accessibilityIdentifier("macro.recording")
             }
             Spacer()
+            Button {
+                model.openLogDirectory()
+            } label: {
+                Label("日志", systemImage: "doc.text")
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .help("打开日志目录")
+            .accessibilityIdentifier("log.open")
             if let tab = model.selectedTab, tab.kind == .serial, !tab.ended {
                 Toggle("DTR", isOn: Binding(
                     get: { tab.dtr },
