@@ -44,6 +44,8 @@ final class AppModel: ObservableObject {
     private var recordingBytes: [UInt8] = []
     private weak var recordingView: NSView?
     private var keyMonitor: Any?
+    private var returnMonitor: Any?
+    private var lastOpenedSession: (id: UUID, at: Date)?
 
     private let store: SessionStore
     private let macroStore: MacroStore
@@ -88,6 +90,12 @@ final class AppModel: ObservableObject {
     }
 
     func open(_ session: Session) {
+        if let lastOpenedSession,
+           lastOpenedSession.id == session.id,
+           Date().timeIntervalSince(lastOpenedSession.at) < 0.35 {
+            return
+        }
+        lastOpenedSession = (session.id, Date())
         let tabID = UUID()
         let controller = TerminalController(id: tabID, session: session)
         controller.onTitle = { [weak self] title in
@@ -155,6 +163,38 @@ final class AppModel: ObservableObject {
             }
         case nil:
             break
+        }
+    }
+
+    var canConnect: Bool {
+        if selectedTab?.ended == true { return true }
+        return selectedTab == nil && sidebarSelection != nil
+    }
+
+    var canDisconnect: Bool {
+        guard let tab = selectedTab else { return false }
+        return !tab.ended
+    }
+
+    func connectSelected() {
+        if selectedTab?.ended == true {
+            reconnectSelected()
+            return
+        }
+        guard selectedTab == nil else { return }
+        openSidebarSelection()
+    }
+
+    func disconnectSelected() {
+        guard let id = selectedTabID, canDisconnect else { return }
+        controllers[id]?.disconnect()
+    }
+
+    func setReturnToReconnect(_ enabled: Bool) {
+        if enabled {
+            installReturnMonitor()
+        } else {
+            removeReturnMonitor()
         }
     }
 
@@ -288,6 +328,35 @@ final class AppModel: ObservableObject {
         }
         macroName = "宏 \(macros.count + 1)"
         isNamingMacro = true
+    }
+
+    private func installReturnMonitor() {
+        guard returnMonitor == nil else { return }
+        returnMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, self.returnShouldReconnect(event) else { return event }
+            self.reconnectSelected()
+            return nil
+        }
+    }
+
+    private func removeReturnMonitor() {
+        if let returnMonitor {
+            NSEvent.removeMonitor(returnMonitor)
+        }
+        returnMonitor = nil
+    }
+
+    private func returnShouldReconnect(_ event: NSEvent) -> Bool {
+        guard selectedTab?.ended == true else { return false }
+        guard !isPresentingEditor, !isPresentingCommand, !isNamingMacro else { return false }
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard !flags.contains(.command), !flags.contains(.control), !flags.contains(.option) else { return false }
+        let isReturn = event.keyCode == 36 || event.keyCode == 76
+        guard isReturn else { return false }
+        if let textView = event.window?.firstResponder as? NSTextView, textView.isFieldEditor {
+            return false
+        }
+        return true
     }
 
     private func installKeyMonitor() {

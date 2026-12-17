@@ -65,6 +65,10 @@ struct MobaXTermApp: App {
                 Button("本地终端") { model.openLocalTerminal() }
                     .keyboardShortcut("t", modifiers: .command)
                 Divider()
+                Button("连接") { model.connectSelected() }
+                    .disabled(!model.canConnect)
+                Button("断开") { model.disconnectSelected() }
+                    .disabled(!model.canDisconnect)
                 Button("重新连接") { model.reconnectSelected() }
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(model.selectedTabID == nil)

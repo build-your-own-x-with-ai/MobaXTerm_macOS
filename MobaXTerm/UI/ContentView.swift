@@ -41,6 +41,10 @@ struct ContentView: View {
             Text("发送到当前终端，并在末尾加上回车。")
         }
         .onAppear { model.start() }
+        .onChange(of: model.selectedTab?.ended ?? false) { _, ended in
+            model.setReturnToReconnect(ended)
+        }
+        .onDisappear { model.setReturnToReconnect(false) }
     }
 
     private var terminalColumn: some View {
@@ -194,6 +198,26 @@ struct StatusBar: View {
                     .accessibilityIdentifier("macro.recording")
             }
             Spacer()
+            Button {
+                model.connectSelected()
+            } label: {
+                Label("连接", systemImage: "link")
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .disabled(!model.canConnect)
+            .help(model.selectedTab?.ended == true ? "重新连接" : "打开所选会话")
+            .accessibilityIdentifier("session.connect")
+            Button {
+                model.disconnectSelected()
+            } label: {
+                Label("断开", systemImage: "stop.circle")
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .disabled(!model.canDisconnect)
+            .help("断开当前连接")
+            .accessibilityIdentifier("session.disconnect")
             Button {
                 model.openLogDirectory()
             } label: {

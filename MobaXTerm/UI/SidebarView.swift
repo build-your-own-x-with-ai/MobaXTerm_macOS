@@ -32,10 +32,14 @@ struct SidebarView: View {
                             .lineLimit(1)
                     }
                     .tag(SidebarSelection.port(device.path))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture(count: 2) {
-                        DispatchQueue.main.async { model.openPort(device) }
+                        model.openPort(device)
                     }
+                    .simultaneousGesture(TapGesture(count: 2).onEnded {
+                        model.openPort(device)
+                    })
                     .contextMenu {
                         Button("连接") { model.openPort(device) }
                     }
@@ -44,7 +48,11 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .onKeyPress(.return) {
-            model.openSidebarSelection()
+            if model.selectedTab?.ended == true {
+                model.reconnectSelected()
+            } else {
+                model.openSidebarSelection()
+            }
             return .handled
         }
         .toolbar {
@@ -76,10 +84,16 @@ struct SidebarView: View {
 
     private func sessionRow(_ session: Session) -> some View {
         Label(session.name, systemImage: session.kind.symbolName)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
+            .help("双击连接")
             .onTapGesture(count: 2) {
-                DispatchQueue.main.async { model.open(session) }
+                model.open(session)
             }
+            .simultaneousGesture(TapGesture(count: 2).onEnded {
+                model.open(session)
+            })
+            .accessibilityIdentifier("session.saved")
             .contextMenu {
                 Button("连接") { model.open(session) }
                 Button("编辑") { model.beginEditing(session) }

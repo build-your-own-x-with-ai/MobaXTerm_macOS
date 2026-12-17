@@ -12,14 +12,39 @@ struct SessionLogEdit: Equatable {
     var append: String
 }
 
+enum SessionLogTimestamp {
+    /// Default line prefix: `[yyyy-MM-dd HH:mm:ss.SSS]`.
+    static let format = "yyyy-MM-dd HH:mm:ss.SSS"
+
+    static func string(from date: Date, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = format
+        return "[\(formatter.string(from: date))]"
+    }
+}
+
 /// Turns terminal rows into a growing plain-text log.
 ///
 /// Lines above the cursor are committed. The cursor line, and any real text
 /// still below it, stays at the end of the file so later updates can replace
-/// that tail instead of appending a second copy.
+/// that tail instead of appending a second copy. Each logical line is prefixed
+/// with the time it first appeared.
 struct SessionLogAssembler {
+    private let now: () -> Date
+    private let formatter: DateFormatter
     private var nextRow = 0
     private var partial = ""
+    private var stamps: [Int: String] = [:]
+
+    init(now: @escaping () -> Date = Date.init) {
+        self.now = now
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = SessionLogTimestamp.format
+        self.formatter = formatter
+    }
 
     mutating func ingest(rows: [SessionLogRow], cursorRow: Int, flush: Bool) -> SessionLogEdit {
         let ordered = rows.sorted { $0.absoluteRow < $1.absoluteRow }
@@ -31,19 +56,26 @@ struct SessionLogAssembler {
         }
 
         let pending = ordered.filter { $0.absoluteRow >= nextRow }
-        let lines = group(significant(pending, cursorRow: cursorRow))
+        var lines = group(significant(pending, cursorRow: cursorRow))
+        if flush, let last = lines.last, last.text.isEmpty, last.contains(cursorRow) {
+            lines.removeLast()
+        }
         let completeCount = flushedCount(lines, cursorRow: cursorRow, pending: pending, flush: flush)
-        let completeLines = lines.prefix(completeCount)
-        let partialLines = lines.dropFirst(completeCount)
-        let newPartial = partialLines.map(\.text).joined(separator: "\n")
+        let completeLines = Array(lines.prefix(completeCount))
+        let partialLines = Array(lines.dropFirst(completeCount))
+        let completeText = render(completeLines)
+        let newPartial = render(partialLines)
         if completeLines.isEmpty, newPartial == partial {
             return SessionLogEdit(removePartialBytes: 0, append: "")
         }
 
         var body = ""
         if let last = completeLines.last {
-            body += completeLines.map(\.text).joined(separator: "\n")
+            body += completeText
             body += "\n"
+            for line in completeLines {
+                stamps[line.firstRow] = nil
+            }
             nextRow = last.lastRow + 1
         }
         body += newPartial
@@ -57,11 +89,34 @@ struct SessionLogAssembler {
         if !partial.isEmpty {
             append += "\n"
         }
-        append += "\n--- 终端已重置 ---\n"
+        append += "\n\(makeStamp()) --- 终端已重置 ---\n"
         partial = ""
+        stamps = [:]
         nextRow = 0
         let nested = ingest(rows: rows, cursorRow: cursorRow, flush: flush)
         return SessionLogEdit(removePartialBytes: 0, append: append + nested.append)
+    }
+
+    private mutating func render(_ lines: [Line]) -> String {
+        var rendered: [String] = []
+        rendered.reserveCapacity(lines.count)
+        for line in lines {
+            rendered.append("\(stamp(for: line.firstRow)) \(line.text)")
+        }
+        return rendered.joined(separator: "\n")
+    }
+
+    private mutating func stamp(for row: Int) -> String {
+        if let existing = stamps[row] {
+            return existing
+        }
+        let value = makeStamp()
+        stamps[row] = value
+        return value
+    }
+
+    private func makeStamp() -> String {
+        "[\(formatter.string(from: now()))]"
     }
 
     /// A partial line that scrolled out of the retained buffer is finished in place.
@@ -73,6 +128,7 @@ struct SessionLogAssembler {
         guard !partial.isEmpty, !rows.contains(where: { $0.absoluteRow == nextRow }) else { return nil }
         guard let resumed = rows.first(where: { $0.absoluteRow > nextRow }) else { return nil }
         partial = ""
+        stamps = [:]
         nextRow = resumed.absoluteRow
         let nested = ingest(rows: rows, cursorRow: cursorRow, flush: flush)
         return SessionLogEdit(removePartialBytes: 0, append: "\n" + nested.append)
@@ -121,6 +177,7 @@ struct SessionLogAssembler {
     private struct Line {
         var rows: [SessionLogRow]
         var text: String { rows.map(\.text).joined() }
+        var firstRow: Int { rows[0].absoluteRow }
         var lastRow: Int { rows[rows.count - 1].absoluteRow }
 
         func contains(_ row: Int) -> Bool {
@@ -148,10 +205,17 @@ enum SessionLogDirectory {
 
 final class SessionLog {
     let fileURL: URL
-    private var assembler = SessionLogAssembler()
+    private var assembler: SessionLogAssembler
     private let handle: FileHandle
 
-    init(directory: URL, sessionName: String, date: Date = Date(), fileManager: FileManager = .default) throws {
+    init(
+        directory: URL,
+        sessionName: String,
+        date: Date = Date(),
+        now: @escaping () -> Date = Date.init,
+        fileManager: FileManager = .default
+    ) throws {
+        assembler = SessionLogAssembler(now: now)
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         fileURL = Self.uniqueFileURL(directory: directory, sessionName: sessionName, date: date, fileManager: fileManager)
         fileManager.createFile(atPath: fileURL.path, contents: nil)

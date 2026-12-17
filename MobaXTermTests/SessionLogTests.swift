@@ -2,36 +2,46 @@ import XCTest
 @testable import MobaXTerm
 
 final class SessionLogTests: XCTestCase {
+    func testTimestampUses24HourClockAndMilliseconds() {
+        let date = Date(timeIntervalSince1970: 1_700_000_000.5)
+        XCTAssertEqual(
+            SessionLogTimestamp.string(from: date, timeZone: TimeZone(secondsFromGMT: 0)!),
+            "[2023-11-14 22:13:20.500]"
+        )
+    }
+
     func testKeepsCursorLinePartialUntilItAdvances() {
-        var assembler = SessionLogAssembler()
+        let clock = TestClock()
+        var assembler = SessionLogAssembler(now: clock.next)
         var file = ""
         apply(assembler.ingest(rows: [
             row(0, "hello")
         ], cursorRow: 0, flush: false), to: &file)
-        XCTAssertEqual(file, "hello")
+        XCTAssertEqual(file, "\(clock.stamp(0)) hello")
 
         apply(assembler.ingest(rows: [
             row(0, "hello"),
             row(1, "world")
         ], cursorRow: 1, flush: false), to: &file)
-        XCTAssertEqual(file, "hello\nworld")
+        XCTAssertEqual(file, "\(clock.stamp(0)) hello\n\(clock.stamp(1)) world")
 
         apply(assembler.ingest(rows: [
             row(0, "hello"),
             row(1, "world!")
         ], cursorRow: 1, flush: false), to: &file)
-        XCTAssertEqual(file, "hello\nworld!")
+        XCTAssertEqual(file, "\(clock.stamp(0)) hello\n\(clock.stamp(1)) world!")
 
         apply(assembler.ingest(rows: [
             row(0, "hello"),
             row(1, "world!"),
             row(2, "")
         ], cursorRow: 2, flush: true), to: &file)
-        XCTAssertEqual(file, "hello\nworld!\n")
+        XCTAssertEqual(file, "\(clock.stamp(0)) hello\n\(clock.stamp(1)) world!\n")
     }
 
     func testJoinsWrappedRowsAndDropsBlankScreenBelowCursor() {
-        var assembler = SessionLogAssembler()
+        let clock = TestClock()
+        var assembler = SessionLogAssembler(now: clock.next)
         let edit = assembler.ingest(rows: [
             row(0, "hello "),
             row(1, "world", wrapped: true),
@@ -39,22 +49,24 @@ final class SessionLogTests: XCTestCase {
             row(3, "")
         ], cursorRow: 1, flush: false)
         XCTAssertEqual(edit.removePartialBytes, 0)
-        XCTAssertEqual(edit.append, "hello world")
+        XCTAssertEqual(edit.append, "\(clock.stamp(0)) hello world")
     }
 
     func testPreservesBlankLinesAboveTheCursor() {
-        var assembler = SessionLogAssembler()
+        let clock = TestClock()
+        var assembler = SessionLogAssembler(now: clock.next)
         var file = ""
         apply(assembler.ingest(rows: [
             row(0, "first"),
             row(1, ""),
             row(2, "third")
         ], cursorRow: 2, flush: false), to: &file)
-        XCTAssertEqual(file, "first\n\nthird")
+        XCTAssertEqual(file, "\(clock.stamp(0)) first\n\(clock.stamp(1)) \n\(clock.stamp(2)) third")
     }
 
     func testResetStartsANewSection() {
-        var assembler = SessionLogAssembler()
+        let clock = TestClock()
+        var assembler = SessionLogAssembler(now: clock.next)
         var file = ""
         apply(assembler.ingest(rows: [
             row(0, "old"),
@@ -63,11 +75,15 @@ final class SessionLogTests: XCTestCase {
         apply(assembler.ingest(rows: [
             row(0, "fresh")
         ], cursorRow: 0, flush: false), to: &file)
-        XCTAssertEqual(file, "old\nline\n\n--- 终端已重置 ---\nfresh")
+        XCTAssertEqual(
+            file,
+            "\(clock.stamp(0)) old\n\(clock.stamp(1)) line\n\n\(clock.stamp(2)) --- 终端已重置 ---\n\(clock.stamp(3)) fresh"
+        )
     }
 
     func testPartialThatScrollsAwayIsCommitted() {
-        var assembler = SessionLogAssembler()
+        let clock = TestClock()
+        var assembler = SessionLogAssembler(now: clock.next)
         var file = ""
         apply(assembler.ingest(rows: [
             row(0, "kept"),
@@ -76,20 +92,21 @@ final class SessionLogTests: XCTestCase {
         apply(assembler.ingest(rows: [
             row(2, "next")
         ], cursorRow: 2, flush: false), to: &file)
-        XCTAssertEqual(file, "kept\ntail\nnext")
+        XCTAssertEqual(file, "\(clock.stamp(0)) kept\n\(clock.stamp(1)) tail\n\(clock.stamp(2)) next")
     }
 
     func testFileRewritesThePartialLine() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let date = Date(timeIntervalSince1970: 1_700_000_000)
-        let log = try SessionLog(directory: directory, sessionName: "本地/终端", date: date)
+        let log = try SessionLog(directory: directory, sessionName: "本地/终端", date: date, now: { date })
         log.record(rows: [row(0, "hello")], cursorRow: 0, flush: false)
         log.record(rows: [row(0, "hello"), row(1, "世界")], cursorRow: 1, flush: false)
         log.record(rows: [row(0, "hello"), row(1, "世界!")], cursorRow: 1, flush: true)
         log.close()
 
         let text = try String(contentsOf: log.fileURL, encoding: .utf8)
-        XCTAssertEqual(text, SessionLog.header(sessionName: "本地/终端", date: date) + "hello\n世界!\n")
+        let stamp = SessionLogTimestamp.string(from: date)
+        XCTAssertEqual(text, SessionLog.header(sessionName: "本地/终端", date: date) + "\(stamp) hello\n\(stamp) 世界!\n")
         XCTAssertEqual(log.fileURL.lastPathComponent, SessionLog.fileName(sessionName: "本地/终端", date: date))
     }
 
@@ -115,5 +132,19 @@ final class SessionLogTests: XCTestCase {
 
     private func row(_ absoluteRow: Int, _ text: String, wrapped: Bool = false) -> SessionLogRow {
         SessionLogRow(absoluteRow: absoluteRow, isWrapped: wrapped, text: text)
+    }
+}
+
+private final class TestClock {
+    private var index = 0
+
+    func next() -> Date {
+        let date = Date(timeIntervalSince1970: 1_700_000_000 + Double(index))
+        index += 1
+        return date
+    }
+
+    func stamp(_ index: Int) -> String {
+        SessionLogTimestamp.string(from: Date(timeIntervalSince1970: 1_700_000_000 + Double(index)))
     }
 }

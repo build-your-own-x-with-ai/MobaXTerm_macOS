@@ -128,6 +128,28 @@ final class TerminalController: NSObject {
         stopResources()
     }
 
+    func disconnect() {
+        guard !reportedEnd else { return }
+        cancelTransfer()
+        acceptEnd = false
+        generation += 1
+        (serialTerminal ?? processView)?.feed(text: "\r\n\r\n[已断开]\r\n")
+        finishLog()
+        releaseProcess()
+        serialTerminal?.terminalDelegate = nil
+        serialTerminal = nil
+        reportedEnd = true
+        let port = serialPort
+        serialPort = nil
+        onEnded?("已断开")
+        guard let port else { return }
+        serialGate = false
+        port.close { [weak self] in
+            self?.serialGate = true
+            self?.ensureStarted()
+        }
+    }
+
     func setDTR(_ enabled: Bool) {
         serialPort?.setDataTerminalReady(enabled)
         publishModem()
