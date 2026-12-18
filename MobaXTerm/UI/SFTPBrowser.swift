@@ -158,6 +158,11 @@ final class SFTPBrowserModel: ObservableObject {
             path = directory
         }
         entries = SFTPListing.parse(text)
+        let skipped = SFTPListing.unparsedLines(in: text)
+        SFTPLog.line("列表 \(path) 解析出 \(entries.count) 项，未识别 \(skipped.count) 行")
+        if entries.isEmpty, !skipped.isEmpty {
+            error = "文件列表无法识别（\(skipped.count) 行）。原始输出在日志目录的 sftp.log"
+        }
     }
 
     private func execute(_ commands: [String]) async -> String? {

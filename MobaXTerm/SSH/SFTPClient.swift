@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 struct SFTPEntry: Identifiable, Equatable {
     var name: String
@@ -97,7 +98,20 @@ enum SFTPListing {
         return SFTPEntry(name: name, isDirectory: kind == "d", size: size)
     }
 
-    private static let listing = /^(\S)\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+[A-Z][a-z]{2}\s+\d+\s+\S+\s+(.+)$/
+    /// Lines that arrived from `ls` but did not match the long-listing pattern.
+    static func unparsedLines(in text: String) -> [String] {
+        text.split(whereSeparator: \.isNewline).compactMap { raw in
+            let line = String(raw).trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty else { return nil }
+            if line.hasPrefix("Remote working directory:") || line.hasPrefix("sftp>") { return nil }
+            if line.wholeMatch(of: /^total \d+$/) != nil { return nil }
+            if parseLine(line) != nil { return nil }
+            return line
+        }
+    }
+
+    /// Link count may be `?` when the server omits it. Day may be space-padded (`Dec  9`).
+    private static let listing = /^(\S)\S*\s+\S+\s+\S+\s+\S+\s+(\d+)\s+[A-Z][a-z]{2}\s+\d+\s+\S+\s+(.+)$/
 }
 
 struct SFTPProgress: Equatable, Sendable {
@@ -109,7 +123,7 @@ struct SFTPProgress: Equatable, Sendable {
 
 struct SFTPProgressParser {
     private(set) var listing = ""
-    private var pending = ""
+    private(set) var pending = ""
     private var uploading = true
     private var currentName = ""
 
@@ -242,6 +256,7 @@ enum SFTPBatch {
         let lock = NSLock()
         var parser = SFTPProgressParser()
         var pendingBytes = Data()
+        var rawStdout = ""
         var stderr = Data()
         var outputDone = false
         var errorDone = false
@@ -262,6 +277,7 @@ enum SFTPBatch {
             let updates: [SFTPProgress] = lock.withLock {
                 pendingBytes.append(data)
                 guard let text = Self.takeUTF8(&pendingBytes) else { return [] }
+                rawStdout += text
                 return parser.append(text)
             }
             updates.forEach { onProgress?($0) }
@@ -289,6 +305,7 @@ enum SFTPBatch {
             errors.fileHandleForReading.readabilityHandler = nil
             collected.leave()
             collected.leave()
+            SFTPLog.line("无法启动 sftp: \(error.localizedDescription)")
             throw error
         }
 
@@ -298,12 +315,32 @@ enum SFTPBatch {
         try? input.fileHandleForWriting.close()
         collected.wait()
 
-        let text: String = lock.withLock { parser.listing }
-        if process.terminationStatus != 0 {
+        let outcome = lock.withLock { () -> (text: String, raw: String, pending: String, errorText: String) in
+            if !pendingBytes.isEmpty, let tail = String(data: pendingBytes, encoding: .utf8) {
+                rawStdout += tail
+                pendingBytes.removeAll()
+            }
             let errorText = String(data: stderr, encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return (parser.listing, rawStdout, parser.pending, errorText)
+        }
+        let text = outcome.text
+        let listingCommand = commands.contains { $0.hasPrefix("ls") }
+        if process.terminationStatus != 0 || listingCommand {
+            SFTPLog.batch(
+                settings: settings,
+                arguments: process.arguments ?? [],
+                commands: commands,
+                status: process.terminationStatus,
+                stdout: outcome.raw,
+                listing: text,
+                pending: outcome.pending,
+                stderr: outcome.errorText
+            )
+        }
+        if process.terminationStatus != 0 {
             let fallback = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            let message = !errorText.isEmpty ? errorText : fallback
+            let message = !outcome.errorText.isEmpty ? outcome.errorText : fallback
             throw SFTPFailure(message: message.isEmpty ? "sftp 退出码 \(process.terminationStatus)" : message)
         }
         return text
@@ -319,5 +356,93 @@ enum SFTPBatch {
             count -= 1
         }
         return nil
+    }
+}
+
+enum SFTPLog {
+    private static let logger = Logger(subsystem: "local.mobaxterm.macos", category: "SFTP")
+    private static let fileLock = NSLock()
+
+    static func line(_ message: String) {
+        for row in message.split(separator: "\n", omittingEmptySubsequences: false) {
+            let text = String(row)
+            print("[SFTP] \(text)")
+            logger.notice("\(text, privacy: .public)")
+        }
+        append(message)
+    }
+
+    static func batch(
+        settings: SSHSettings,
+        arguments: [String],
+        commands: [String],
+        status: Int32,
+        stdout: String,
+        listing: String,
+        pending: String,
+        stderr: String
+    ) {
+        let user = settings.username.trimmingCharacters(in: .whitespacesAndNewlines)
+        let host = settings.host.trimmingCharacters(in: .whitespacesAndNewlines)
+        let target = user.isEmpty ? host : "\(user)@\(host)"
+        var lines = [
+            "---- \(target):\(settings.port) 退出码 \(status) ----",
+            "参数: \(arguments.joined(separator: " "))",
+            "命令: \(commands.joined(separator: " ; "))"
+        ]
+        if !stderr.isEmpty {
+            lines.append("stderr:")
+            lines.append(clip(stderr))
+        }
+        lines.append("stdout:")
+        lines.append(stdout.isEmpty ? "(空)" : clip(stdout))
+        if listing != stdout {
+            lines.append("交给解析器的文本:")
+            lines.append(listing.isEmpty ? "(空)" : clip(listing))
+        }
+        if !pending.isEmpty {
+            lines.append("未换行的残留: \(pending)")
+        }
+        let skipped = SFTPListing.unparsedLines(in: listing)
+        if !skipped.isEmpty {
+            lines.append("未识别 \(skipped.count) 行:")
+            lines.append(contentsOf: skipped.prefix(80))
+            if skipped.count > 80 {
+                lines.append("… 其余 \(skipped.count - 80) 行已省略")
+            }
+        }
+        line(lines.joined(separator: "\n"))
+    }
+
+    private static func clip(_ text: String, limit: Int = 120) -> String {
+        let rows = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        guard rows.count > limit else { return text }
+        return rows.prefix(limit).joined(separator: "\n") + "\n… 其余 \(rows.count - limit) 行已省略"
+    }
+
+    private static func append(_ message: String) {
+        fileLock.lock()
+        defer { fileLock.unlock() }
+        let directory = SessionLogDirectory.url
+        let url = directory.appendingPathComponent("sftp.log")
+        let stamp = SessionLogTimestamp.string(from: Date())
+        guard let data = "\(stamp) \(message)\n".data(using: .utf8) else { return }
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+               let size = attrs[.size] as? NSNumber, size.intValue > 1_000_000 {
+                try? FileManager.default.removeItem(at: url)
+            }
+            if FileManager.default.fileExists(atPath: url.path) {
+                let handle = try FileHandle(forWritingTo: url)
+                defer { try? handle.close() }
+                try handle.seekToEnd()
+                try handle.write(contentsOf: data)
+            } else {
+                try data.write(to: url)
+            }
+        } catch {
+            print("[SFTP] 写日志失败: \(error.localizedDescription)")
+        }
     }
 }

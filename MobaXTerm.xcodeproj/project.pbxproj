@@ -18,20 +18,20 @@
 		681E206507C926CAEE6E0F0D /* SSHCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D9A7FBD42FCF333E5F5F39 /* SSHCommandTests.swift */; };
 		6CCA6B598162B193E4D96D21 /* SessionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DA8897C08E360F308C12247 /* SessionStoreTests.swift */; };
 		6D2667D56952FA6A2D00FCCC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4E9D16DEE0A26C1ADEDB7ECF /* Assets.xcassets */; };
-		A7C3E91B4D2F48A0B6E15C02 /* Credits.html in Resources */ = {isa = PBXBuildFile; fileRef = A7C3E91B4D2F48A0B6E15C01 /* Credits.html */; };
 		75A25F8FDC8EB01E43E3EAB7 /* TerminalHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF30D66DF9B1692D2202CD84 /* TerminalHostView.swift */; };
 		79051E7A24190EAFFA5FFB92 /* SerialConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2974D2752DF82DFB9F5410E0 /* SerialConfigTests.swift */; };
 		838442BC30B844D50B13CA9E /* Macro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5362B14778B1C06C1CE94D31 /* Macro.swift */; };
 		86B5C0F8D5E66140A41AD311 /* MobaXTermUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6916CE4DE56DD45366A18444 /* MobaXTermUITests.swift */; };
 		8B5BB8108FD9FFF554D34182 /* Zmodem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6598A4920FB37D9B59FBE082 /* Zmodem.swift */; };
-		C4E8A17B2D9F4A6E8B1C0D12 /* SessionLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E8A17B2D9F4A6E8B1C0D11 /* SessionLog.swift */; };
-		C4E8A17B2D9F4A6E8B1C0D14 /* SessionLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E8A17B2D9F4A6E8B1C0D13 /* SessionLogTests.swift */; };
 		92CD375B4D7AC59F2266C46E /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CA16996BD0CCE45AA1C97D /* AppModel.swift */; };
 		9549D22B4A0DFD332A7F0D6B /* TerminalTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91AE9F427A37E80B4E2D0197 /* TerminalTabBar.swift */; };
 		9D65D3EFAB8B5A1C6922A9CD /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B80FD4CF27078B0C43C2963F /* SessionStore.swift */; };
 		A65E4C340559097FD9D3DEEE /* SFTPBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BA15234C76532720E81B493 /* SFTPBrowser.swift */; };
+		A7C3E91B4D2F48A0B6E15C02 /* Credits.html in Resources */ = {isa = PBXBuildFile; fileRef = A7C3E91B4D2F48A0B6E15C01 /* Credits.html */; };
 		B7016B4D6E687DAC26E0A183 /* MacroTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8503DB754C33164D0C7DCAF8 /* MacroTests.swift */; };
 		C1E24F0296328D90CE42C333 /* SerialConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64D1C109EFFA6D5C5EE11D1 /* SerialConfig.swift */; };
+		C4E8A17B2D9F4A6E8B1C0D12 /* SessionLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E8A17B2D9F4A6E8B1C0D11 /* SessionLog.swift */; };
+		C4E8A17B2D9F4A6E8B1C0D14 /* SessionLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E8A17B2D9F4A6E8B1C0D13 /* SessionLogTests.swift */; };
 		C849326777183C628EF4DD71 /* MobaXTermApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CEE117578E588339100B47 /* MobaXTermApp.swift */; };
 		C9FBA61CAE11718D1685C314 /* ZmodemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E6B1AB844F88C9BB9739179 /* ZmodemTests.swift */; };
 		D1C2C3D6AF67FB4207DE7D9B /* SerialPort.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6100445D444EF8F4C04EE3F8 /* SerialPort.swift */; };
@@ -63,10 +63,7 @@
 		33CA16996BD0CCE45AA1C97D /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		39A7B83BBB6C4B35381D5D40 /* SSHCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHCommand.swift; sourceTree = "<group>"; };
 		3C91B585A9F63672F62C2A13 /* TerminalController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalController.swift; sourceTree = "<group>"; };
-		C4E8A17B2D9F4A6E8B1C0D11 /* SessionLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLog.swift; sourceTree = "<group>"; };
-		C4E8A17B2D9F4A6E8B1C0D13 /* SessionLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLogTests.swift; sourceTree = "<group>"; };
 		4E9D16DEE0A26C1ADEDB7ECF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		A7C3E91B4D2F48A0B6E15C01 /* Credits.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Credits.html; sourceTree = "<group>"; };
 		5275B7329599D803486B9B26 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		5362B14778B1C06C1CE94D31 /* Macro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Macro.swift; sourceTree = "<group>"; };
 		53D9A7FBD42FCF333E5F5F39 /* SSHCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHCommandTests.swift; sourceTree = "<group>"; };
@@ -78,8 +75,11 @@
 		7DA8897C08E360F308C12247 /* SessionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStoreTests.swift; sourceTree = "<group>"; };
 		8503DB754C33164D0C7DCAF8 /* MacroTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacroTests.swift; sourceTree = "<group>"; };
 		91AE9F427A37E80B4E2D0197 /* TerminalTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalTabBar.swift; sourceTree = "<group>"; };
+		A7C3E91B4D2F48A0B6E15C01 /* Credits.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Credits.html; sourceTree = "<group>"; };
 		B80FD4CF27078B0C43C2963F /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
 		BB1D0BDA80596563EB97B4D3 /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
+		C4E8A17B2D9F4A6E8B1C0D11 /* SessionLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLog.swift; sourceTree = "<group>"; };
+		C4E8A17B2D9F4A6E8B1C0D13 /* SessionLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLogTests.swift; sourceTree = "<group>"; };
 		C808E1BBF819DCD87400A654 /* SFTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPClient.swift; sourceTree = "<group>"; };
 		D6A81AFF316949988A8D8C08 /* MobaXTermUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MobaXTermUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF982BB3F47D55906064C7F0 /* SerialPortEnumerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SerialPortEnumerator.swift; sourceTree = "<group>"; };
@@ -284,10 +284,6 @@
 						ProvisioningStyle = Manual;
 						TestTargetID = B5EDB8A76C52205FBA691E10;
 					};
-					B5EDB8A76C52205FBA691E10 = {
-						DevelopmentTeam = "";
-						ProvisioningStyle = Manual;
-					};
 					F4984EA2E9197BF26CC86AC8 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
@@ -438,8 +434,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = FYLV37LFT2;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MobaXTerm/Info.plist;
@@ -449,6 +448,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = local.mobaxterm.macos;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -625,8 +625,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = FYLV37LFT2;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MobaXTerm/Info.plist;
@@ -636,6 +639,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = local.mobaxterm.macos;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = macosx;
 			};
 			name = Release;

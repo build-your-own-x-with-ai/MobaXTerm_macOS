@@ -85,6 +85,38 @@ final class SSHCommandTests: XCTestCase {
         XCTAssertEqual(entries.map(\.name), ["My File.pdf", "docs", "link"])
         XCTAssertEqual(entries.map(\.isDirectory), [false, true, false])
         XCTAssertEqual(entries[0].size, 2048)
+        XCTAssertTrue(SFTPListing.unparsedLines(in: text).isEmpty)
+    }
+
+    func testListingAcceptsUnknownLinkCount() {
+        let text = """
+        sftp> ls -l
+        drwxrwxr-x    ? iosdevlog iosdevlog     4096 Dec 11 10:36 BLE_LINE_SMS
+        -rw-rw-r--    ? iosdevlog iosdevlog 581997836 Dec 16 15:40 Codex.dmg
+        drwxrwxr-x    ? iosdevlog iosdevlog     4096 Dec  9 17:04 GESP
+        -rwx------    ? iosdevlog iosdevlog    38427 Dec  4 13:44 server.py
+
+        """
+        let entries = SFTPListing.parse(text)
+        XCTAssertEqual(entries.map(\.name), ["BLE_LINE_SMS", "Codex.dmg", "GESP", "server.py"])
+        XCTAssertEqual(entries.map(\.isDirectory), [true, false, true, false])
+        XCTAssertEqual(entries[1].size, 581_997_836)
+        XCTAssertTrue(SFTPListing.unparsedLines(in: text).isEmpty)
+    }
+
+    func testUnparsedListingKeepsNonEnglishDates() {
+        let text = """
+        Remote working directory: /home/iosdevlog
+        total 8
+        -rw-r--r--    1 user     user          220 12月 17 17:22 .bashrc
+        drwxr-xr-x    2 user     user         4096 Dec 17 17:22 visible
+
+        """
+        XCTAssertEqual(SFTPListing.parse(text).map(\.name), ["visible"])
+        XCTAssertEqual(
+            SFTPListing.unparsedLines(in: text),
+            ["-rw-r--r--    1 user     user          220 12月 17 17:22 .bashrc"]
+        )
     }
 
     func testTransferCommandsCoverFilesAndDirectories() throws {
